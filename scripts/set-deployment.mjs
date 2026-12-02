@@ -1,0 +1,12 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const address = process.argv[2];
+if (!/^C[A-Z2-7]{55}$/.test(address ?? '')) throw new Error('Provide a Testnet contract address (C...)');
+const config = new URL('../frontend/src/deployment.json', import.meta.url);
+const data = JSON.parse(readFileSync(config, 'utf8'));
+data.contractId = address;
+writeFileSync(config, JSON.stringify(data, null, 2) + '\n');
+const readme = new URL('../README.md', import.meta.url);
+const text = readFileSync(readme, 'utf8').replace(/^\*\*Contrato Testnet:\*\*.*$/m, `**Contrato Testnet:** \`${address}\``);
+writeFileSync(readme, text);
+console.log(`Configured ${address} in ${fileURLToPath(config)} and README.`);
