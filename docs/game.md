@@ -1,0 +1,5 @@
+# Diseño del juego
+
+Una criatura llamada Eco ha perdido seis recuerdos. La wallet es su identidad. Al adoptarla se crea un perfil único; luego se solicitan desafíos de cuatro símbolos. El jugador repite la secuencia al revés. La secuencia se revela durante 4.5 segundos en la interfaz, pero el contrato tiene un plazo de 180 segundos. La transacción de confirmación consume el desafío. Si acierta, recupera un recuerdo por 15 minutos. Puede preservar tres de seis; cada recuerdo aporta un símbolo y color a la criatura. Su etapa depende de cuántos conserva: Eco, Chispa, Compañero, Guardián.
+
+El objetivo es disfrutar una historia breve y decidir qué conservar. No hay premios económicos ni clasificación competitiva. Los datos on-chain son públicos; mostrar los símbolos poco tiempo es una regla de interfaz, no un secreto criptográfico. Un jugador automatizado podría resolver los desafíos; el contrato solo garantiza que la respuesta y los tiempos son correctos. El color y animación son presentación, no autoridad.
