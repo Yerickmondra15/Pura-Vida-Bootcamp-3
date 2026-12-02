@@ -37,7 +37,7 @@ export async function mutate(address, method, args, progress) {
   // Once submitted, never blindly repeat a move with uncertain status.
   progress('Enviando a Stellar…', hash);
   const sent = await server.sendTransaction(signed);
-  if (sent.status === 'ERROR') throw new Error('Stellar rechazó la transacción.');
+  if (sent.status === 'ERROR') { const error=new Error('Stellar rechazó la transacción.'); error.definitive=true; throw error; }
   progress('Esperando confirmación de Stellar…', hash);
   for (let i = 0; i < 45; i++) {
     const confirmed = await server.getTransaction(hash);
@@ -45,7 +45,7 @@ export async function mutate(address, method, args, progress) {
       if (!confirmed.returnValue) throw new Error('Confirmada, pero falta el resultado. Actualizá el perfil.');
       return { result: scValToNative(confirmed.returnValue), hash };
     }
-    if (confirmed.status === 'FAILED') throw new Error('La transacción falló en la red.');
+    if (confirmed.status === 'FAILED') { const error=new Error('La transacción falló en la red.'); error.definitive=true; throw error; }
     await pause(2000);
   }
   throw new Error('Confirmación pendiente. Revisá el explorador y actualizá el perfil antes de volver a jugar.');
