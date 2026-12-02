@@ -1,0 +1,11 @@
+/contract/target/
+/contract/test_snapshots/
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.env.local
+/.stellar/
+*.secret
+*.pem
+.DS_Store
+
+.DS_Store
