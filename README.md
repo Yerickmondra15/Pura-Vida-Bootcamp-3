@@ -8,6 +8,16 @@ Una pequeña criatura en Stellar está perdiendo su historia. Ayudala a recupera
 
 **Frontend publicado:** pendiente.
 
+## Publicación en GitHub Actions
+
+1. Crea un repositorio público vacío llamado `dont-forget-me` y sube la rama `main` de este proyecto (incluido el historial Git).
+2. En Settings → Pages, selecciona GitHub Actions como fuente. En Settings → Actions → General permite escritura al token de workflow si fuera necesario.
+3. En Actions, ejecuta manualmente **Deploy Testnet and publish** desde `main`. Deja `contract_id` vacío la primera vez.
+4. El workflow prueba y compila el contrato, despliega en Testnet usando una identidad temporal financiada con Friendbot, verifica partidas con dos cuentas de prueba, compila el sitio y publica en Pages. Si termina correctamente guarda las direcciones y lockfiles en `main`.
+5. Abre la URL publicada, conecta tu wallet real de Testnet y verifica personalmente una partida. El smoke test usa cuentas temporales, no una extensión de navegador.
+
+Si el despliegue falla después de crear el contrato, consulta el resumen del workflow y reutiliza la dirección con `contract_id` en el siguiente intento. No se necesita compartir ninguna clave privada. No se ha ejecutado este workflow desde el entorno de preparación.
+
 ## Cómo jugar
 
 1. Conectá Freighter en Testnet y adoptá tu criatura.

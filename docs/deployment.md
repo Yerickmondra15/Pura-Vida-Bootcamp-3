@@ -1,3 +1,11 @@
+# Despliegue desde GitHub (opción recomendada)
+
+Crea un repositorio público vacío y sube el historial local de `main`. Habilita GitHub Actions como fuente de Pages y ejecuta **Deploy Testnet and publish**. El flujo manual despliega solamente si no existe una dirección configurada, ejecuta el smoke test con dos cuentas y publica el frontend. Si falla después del despliegue, recupera la dirección del resumen para reintentar sin crear otro contrato. Ver los pasos del README.
+
+El smoke test comprueba adopción, aislamiento de perfiles, respuesta incorrecta, respuesta correcta y conservación en Testnet. Los tests de Rust comprueban vencimientos. La extensión de wallet requiere una verificación humana adicional desde la página publicada. El contrato de prueba no se actualiza automáticamente cuando cambia el WASM: si hay cambios en el contrato, despliega una nueva instancia explícitamente y configura su dirección. Las cuentas de prueba no contienen fondos reales.
+
+---
+
 # Despliegue en Windows
 
 Requisitos: Git, Node 22+, Rust estable, Stellar CLI y wallet Freighter en Testnet con XLM de prueba. Nunca compartas la clave secreta.
