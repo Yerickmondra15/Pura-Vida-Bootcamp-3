@@ -1,0 +1,83 @@
+name: Deploy Testnet and publish
+on:
+  workflow_dispatch:
+    inputs:
+      contract_id:
+        description: 'Existing Testnet contract (optional, reuse instead of deploying)'
+        required: false
+        type: string
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rust toolchain
+        run: rustup update stable && rustup default stable && rustup target add wasm32v1-none
+      - uses: stellar/stellar-cli@v27.1.0
+      - name: Test and build contract
+        working-directory: contract
+        run: |
+          cargo test
+          stellar contract build
+      - name: Install web dependencies and test
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+      - name: Configure deployed contract
+        env:
+          EXISTING_CONTRACT: ${{ inputs.contract_id }}
+        run: |
+          set -euo pipefail
+          contract_id="$EXISTING_CONTRACT"
+          if [ -z "$contract_id" ]; then
+            contract_id=$(node -p "require('./frontend/src/deployment.json').contractId")
+          fi
+          if [ -z "$contract_id" ]; then
+            stellar keys generate dfm-ci --network testnet --fund
+            contract_id=$(stellar contract deploy --wasm contract/target/wasm32v1-none/release/dont_forget_me.wasm --source-account dfm-ci --network testnet | tail -n 1)
+          fi
+          [[ "$contract_id" =~ ^C[A-Z2-7]{55}$ ]] || { echo 'Invalid contract address'; exit 1; }
+          echo "Testnet contract: $contract_id" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/set-deployment.mjs "$contract_id"
+      - name: Test actual Testnet transactions
+        working-directory: frontend
+        run: node scripts/smoke-testnet.mjs
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+      - name: Publish Pages
+        id: pages
+        uses: actions/deploy-pages@v4
+      - name: Save verified deployment and dependency lockfiles
+        env:
+          PAGE_URL: ${{ steps.pages.outputs.page_url }}
+        run: |
+          node scripts/set-deployment.mjs "$(node -p "require('./frontend/src/deployment.json').contractId")" "$PAGE_URL"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add frontend/src/deployment.json README.md contract/Cargo.lock frontend/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'guardo el despliegue verificado en testnet'
+            git push origin HEAD:main
+          fi
+          echo "Frontend: $PAGE_URL" >> "$GITHUB_STEP_SUMMARY"
