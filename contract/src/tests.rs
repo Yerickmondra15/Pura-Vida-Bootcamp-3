@@ -66,3 +66,22 @@ fn win(e: &Env, client: &ForgetMeClient, owner: &Address) -> Memory {
     c.profile(&a); assert_eq!(ttl(),initial);
     assert_eq!(rules::ARCHIVE_LIMIT,3);
 }
+#[test] fn independent_memory_expiration() {
+    let (e,id,a)=setup(); let c=ForgetMeClient::new(&e,&id); c.adopt(&a);
+    let first=win(&e,&c,&a);
+    e.ledger().with_mut(|l|l.timestamp += 60);
+    let second=win(&e,&c,&a);
+    assert_ne!(first.kind,second.kind);
+    e.ledger().with_mut(|l|l.timestamp=first.expires_at);
+    let profile=c.profile(&a);
+    assert_eq!(profile.memories.len(),1);
+    assert_eq!(profile.memories.get(0).unwrap().kind,second.kind);
+}
+#[test] fn expired_challenge_does_not_replace_new_challenge() {
+    let (e,id,a)=setup(); let c=ForgetMeClient::new(&e,&id); c.adopt(&a);
+    let first=c.start(&a).challenge.unwrap();
+    e.ledger().with_mut(|l|l.timestamp=first.expires_at);
+    let second=c.start(&a).challenge.unwrap();
+    assert!(c.try_solve(&a,&first.id,&reverse(&e,&first)).is_err());
+    assert_eq!(c.profile(&a).challenge.unwrap().id,second.id);
+}
