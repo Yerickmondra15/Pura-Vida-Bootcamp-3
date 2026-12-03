@@ -35,10 +35,11 @@ export async function mutate(address, method, args, progress) {
   const signed = TransactionBuilder.fromXDR(await sign(prepared.toXDR(), address), Networks.TESTNET);
   const hash = signed.hash().toString('hex');
   // Once submitted, never blindly repeat a move with uncertain status.
-  progress('Enviando a Stellar…', hash);
+  const deadline = Number(prepared.timeBounds?.maxTime);
+  progress('Enviando a Stellar…', hash, deadline);
   const sent = await server.sendTransaction(signed);
   if (sent.status === 'ERROR') { const error=new Error('Stellar rechazó la transacción.'); error.definitive=true; throw error; }
-  progress('Esperando confirmación de Stellar…', hash);
+  progress('Esperando confirmación de Stellar…', hash, deadline);
   for (let i = 0; i < 45; i++) {
     const confirmed = await server.getTransaction(hash);
     if (confirmed.status === 'SUCCESS') {
