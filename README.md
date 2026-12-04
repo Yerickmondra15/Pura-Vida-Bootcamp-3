@@ -4,9 +4,9 @@
 
 Una pequeña criatura en Stellar está perdiendo su historia. Ayudala a recuperarla antes de que sus recuerdos desaparezcan. Juego creado para Pura Vida Arcade; sin apuestas ni dinero real.
 
-**Contrato Testnet:** pendiente de despliegue.
+**Contrato Testnet:** `CBMHS24AMBRBG3MMLPJSLESUHTTZZGQ7ZVXAQTDHHOD7XCXBUWDVQSW4`
 
-**Frontend publicado:** pendiente.
+**Frontend publicado:** https://yerickmondra15.github.io/Pura-Vida-Bootcamp-3/
 
 ## Publicación en GitHub Actions
 

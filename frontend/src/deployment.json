@@ -1,5 +1,5 @@
 {
   "network": "testnet",
-  "contractId": "",
+  "contractId": "CBMHS24AMBRBG3MMLPJSLESUHTTZZGQ7ZVXAQTDHHOD7XCXBUWDVQSW4",
   "rpcUrl": "https://soroban-testnet.stellar.org"
 }
