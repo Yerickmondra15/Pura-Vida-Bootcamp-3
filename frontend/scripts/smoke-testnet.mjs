@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Address, BASE_FEE, Contract, Keypair, Networks, StrKey, TransactionBuilder, nativeToScVal, scValToNative, rpc, xdr } from '@stellar/stellar-sdk';
+import { normalize } from '../src/presentation.js';
 const deployment = JSON.parse(readFileSync(new URL('../src/deployment.json', import.meta.url)));
 assert(StrKey.isValidContract(deployment.contractId), 'Missing deployed contract');
 assert.equal(deployment.rpcUrl, 'https://soroban-testnet.stellar.org');
@@ -23,7 +24,7 @@ async function call(key, method, args=[], write=true) {
   if (!write) {
     const sim = await server.simulateTransaction(tx);
     assert(rpc.Api.isSimulationSuccess(sim) && sim.result, 'Profile simulation failed');
-    return scValToNative(sim.result.retval);
+    return normalize(scValToNative(sim.result.retval));
   }
   const prepared = await server.prepareTransaction(tx);
   prepared.sign(key);
@@ -36,7 +37,8 @@ async function call(key, method, args=[], write=true) {
     if(result.status==='SUCCESS') {
       console.log(`${method}: https://stellar.expert/explorer/testnet/tx/${hash}`);
       assert(result.returnValue, 'Missing return value');
-      return scValToNative(result.returnValue);
+      const value = scValToNative(result.returnValue);
+      return method === 'solve' ? {...value, profile:normalize(value.profile)} : normalize(value);
     }
     await delay(2000);
   }
