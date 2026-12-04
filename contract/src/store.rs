@@ -59,5 +59,9 @@ pub fn profile(env: &Env, owner: &Address) -> Profile {
     for kind in 0..rules::KINDS {
         if let Some(value) = memory(env, owner, kind) { memories.push_back(value); }
     }
-    Profile { pet: pet(env, owner), memories, challenge: challenge(env, owner), now: env.ledger().timestamp() }
+    let mut pets = Vec::new(env);
+    if let Some(value) = pet(env, owner) { pets.push_back(value); }
+    let mut challenges = Vec::new(env);
+    if let Some(value) = challenge(env, owner) { challenges.push_back(value); }
+    Profile { pet: pets, memories, challenge: challenges, now: env.ledger().timestamp() }
 }
