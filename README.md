@@ -61,3 +61,7 @@ npm run dev
 Ver [guía de despliegue](docs/deployment.md) para publicar la aplicación. El proyecto se desarrolló con asistencia de IA; el historial no sustituye los commits personales requeridos por el bootcamp.
 
 Yerick M. · Pura Vida Arcade
+
+### Acertijos de los recuerdos
+
+El espejo, el alfabeto perdido y el recuerdo en pedazos presentan la misma secuencia del contrato mediante distintas pistas. La dificultad visual sube al conservar recuerdos (6,5; 5,5; 4,5 y 3,5 segundos de revelación). El contrato desplegado sigue validando la secuencia original de cuatro símbolos en orden inverso; los cifrados son una capa de presentación y no cambian el TTL ni el progreso existente.

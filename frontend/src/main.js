@@ -1,4 +1,5 @@
 import './style.css';
+import { puzzleFor } from './cryptic.js';
 import { connectWallet } from './wallet.js';
 import { configured, contractId, profile, mutate, u32, sequence, checkTransaction } from './stellar.js';
 import { canRetry } from './transaction-state.js';
@@ -8,7 +9,7 @@ import { interfaceHTML, journey, updateJourney, celebrate } from './experience.j
 document.querySelector('#app').innerHTML = interfaceHTML;
 const $ = id => document.getElementById(id);
 let address = null, data = null, loadedAt = 0, busy = false, pending = null;
-let answer = [], shownId = null, revealUntil = 0, reactionTimer;
+let answer = [], shownId = null, revealUntil = 0, reactionTimer, puzzle = null;
 const now = () => data ? data.now + Math.floor((performance.now() - loadedAt) / 1000) : 0;
 
 function setData(raw) {
@@ -102,7 +103,7 @@ async function act(method, args = []) {
         status('¡Encontraste un fragmento! Tenés 15 minutos para conservarlo.', 'success');
         react('win', '¡Ahora recuerdo algo!');
       } else {
-        status('No era esa secuencia. Podés volver a intentarlo.', 'error');
+        status('La clave no coincidió. Podés volver a intentarlo.', 'error');
         react('lose', 'No pasa nada. Sigamos buscando.');
       }
     } else if (method === 'preserve') {
@@ -127,25 +128,36 @@ function renderChallenge(c, active) {
   if (shownId !== Number(c.id)) {
     shownId = Number(c.id);
     answer = [];
-    revealUntil = performance.now() + 6500;
+    puzzle = puzzleFor(c.symbols, kept(Number(data?.pet?.archived ?? 0)).length, c.id);
+    revealUntil = performance.now() + puzzle.revealMs;
   }
   const showing = performance.now() < revealUntil;
   zone.dataset.revealing = String(showing);
   const head = document.createElement('div');
   head.className = 'challenge-head';
   const hint = document.createElement('strong');
-  hint.textContent = showing ? 'Memorizá la secuencia' : 'Repetila al revés';
+  hint.textContent = puzzle.title + (showing ? ' · memorizá' : ' · resolvé');
   const time = document.createElement('small');
   time.dataset.deadline = String(c.expires_at);
   time.textContent = formatTime(remaining(c.expires_at, now()));
   head.append(hint, time);
   zone.append(head);
+  const clue = document.createElement('p');
+  clue.className = 'goal';
+  clue.textContent = puzzle.hint;
+  zone.append(clue);
+  if (puzzle.mode === 'cipher') {
+    const key = document.createElement('p');
+    key.className = 'stats';
+    key.textContent = 'Clave (visto → real): ' + glyphs.map((g,i)=>g+' → '+glyphs[(i+3)%4]).join('   ·   ');
+    zone.append(key);
+  }
   const display = document.createElement('div');
   display.className = 'sequence' + (showing ? ' reveal' : '');
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < puzzle.visible.length; i++) {
     const slot = document.createElement('span');
     slot.style.setProperty('--i', String(i));
-    slot.textContent = showing ? glyphs[Number(c.symbols[i])] : (answer[i] === undefined ? '·' : glyphs[answer[i]]);
+    slot.textContent = showing ? glyphs[puzzle.visible[i]] : (answer[i] === undefined ? '·' : glyphs[answer[i]]);
     slot.className = !showing && answer[i] === undefined ? 'empty' : '';
     display.append(slot);
   }
@@ -162,9 +174,9 @@ function renderChallenge(c, active) {
   const row = document.createElement('div');
   row.className = 'glyphs';
   glyphs.forEach((g,i) => {
-    const b = button(g, () => { if (answer.length < 4) { answer.push(i); render(); } });
+    const b = button(g, () => { if (answer.length < puzzle.visible.length) { answer.push(i); render(); } });
     b.setAttribute('aria-label', ['Estrella','Luna','Diamante','Corazón'][i]);
-    b.disabled ||= answer.length >= 4;
+    b.disabled ||= answer.length >= puzzle.visible.length;
     row.append(b);
   });
   zone.append(row);
@@ -173,7 +185,7 @@ function renderChallenge(c, active) {
   const undo = button('Borrar', () => { answer.pop(); render(); }, 'quiet');
   undo.disabled ||= !answer.length;
   const submit = button('Confirmar recuerdo', () => act('solve',[u32(Number(c.id)), sequence(answer)]));
-  submit.disabled ||= answer.length !== 4;
+  submit.disabled ||= answer.length !== puzzle.visible.length;
   controls.append(undo, submit);
   zone.append(controls);
 }
