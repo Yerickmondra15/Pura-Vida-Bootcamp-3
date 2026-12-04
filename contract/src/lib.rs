@@ -40,9 +40,9 @@ impl ForgetMe {
         }
         if candidates.is_empty() { return Err(GameError::AllCollected); }
         let rng = env.prng();
-        let kind = candidates.get(rng.gen_range(0u64..=(candidates.len() - 1) as u64) as u32).unwrap();
+        let kind = candidates.get(rng.gen_range::<u64>(0u64..=(candidates.len() - 1) as u64) as u32).unwrap();
         let mut symbols = Vec::new(&env);
-        for _ in 0..rules::LENGTH { symbols.push_back(rng.gen_range(0u64..=(rules::SYMBOLS - 1) as u64) as u32); }
+        for _ in 0..rules::LENGTH { symbols.push_back(rng.gen_range::<u64>(0u64..=(rules::SYMBOLS - 1) as u64) as u32); }
         pet.attempts = pet.attempts.checked_add(1).ok_or(GameError::CounterExhausted)?;
         let c = Challenge { id: pet.attempts, symbols, kind, expires_at: env.ledger().timestamp().saturating_add(rules::CHALLENGE_SECONDS) };
         store::save_pet(&env, &owner, &pet);
