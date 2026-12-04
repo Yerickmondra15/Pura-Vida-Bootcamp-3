@@ -12,4 +12,5 @@ export const kept = mask => memories.filter((_,i)=>has(mask,i));
 export const stage = mask => ['Eco','Chispa','Compañero','Guardián'][kept(mask).length] ?? 'Guardián';
 export function remaining(deadline, now) { return Math.max(0, Number(deadline)-Number(now)); }
 export function formatTime(seconds) {const n=Math.max(0,Math.ceil(seconds));return `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;}
-export function normalize(raw) {return {pet:raw.pet??null, memories:raw.memories??[], challenge:raw.challenge??null, now:Number(raw.now)};}
+const optional = value => Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
+export function normalize(raw) {return {pet:optional(raw.pet), memories:raw.memories??[], challenge:optional(raw.challenge), now:Number(raw.now)};}
