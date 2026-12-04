@@ -1,4 +1,4 @@
-import { Address, BASE_FEE, Contract, Networks, StrKey, TransactionBuilder, nativeToScVal, scValToNative, rpc, xdr } from '@stellar/stellar-sdk';
+import { Address, BASE_FEE, Contract, Keypair, Networks, StrKey, TransactionBuilder, nativeToScVal, scValToNative, rpc, xdr } from '@stellar/stellar-sdk';
 import deployment from './deployment.json';
 import { sign } from './wallet.js';
 
@@ -14,7 +14,7 @@ async function transaction(address, method, args = []) {
   catch { throw new Error('No se pudo consultar tu cuenta. Verificá la conexión y que tenga XLM de prueba.'); }
   return new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
     .addOperation(new Contract(contractId).call(method, new Address(address).toScVal(), ...args))
-    .setTimeout(60).build();
+    .setTimeout(180).build();
 }
 export async function profile(address) {
   const simulation = await server.simulateTransaction(await transaction(address, 'profile'));
@@ -33,12 +33,23 @@ export async function mutate(address, method, args, progress) {
   const prepared = await server.prepareTransaction(tx);
   progress('Confirmá la firma en tu wallet…');
   const signed = TransactionBuilder.fromXDR(await sign(prepared.toXDR(), address), Networks.TESTNET);
-  const hash = signed.hash().toString('hex');
+  const hash = prepared.hash().toString('hex');
+  if (signed.hash().toString('hex') !== hash) throw new Error('La wallet modificó la transacción. Probá con Freighter en Testnet.');
+  const validSignature = signed.signatures.some(signature => {
+    try { return Keypair.fromPublicKey(address).verify(prepared.hash(), signature.signature()); } catch { return false; }
+  });
+  if (!validSignature) throw new Error('La wallet no devolvió una firma válida para esta cuenta en Testnet. Probá con Freighter.');
   // Once submitted, never blindly repeat a move with uncertain status.
   const deadline = Number(prepared.timeBounds?.maxTime);
   progress('Enviando a Stellar…', hash, deadline);
   const sent = await server.sendTransaction(signed);
-  if (sent.status === 'ERROR') { const error=new Error('Stellar rechazó la transacción.'); error.definitive=true; throw error; }
+  if (sent.status === 'ERROR') {
+    const code = sent.errorResult?.result()?.switch()?.name ?? 'sin código';
+    console.error('Stellar RPC rejected transaction', code, sent.errorResult, sent.diagnosticEvents);
+    const explanation = {txBadAuth:'Firma inválida. Revisá que la wallet firme en Testnet.',txBadSeq:'La secuencia de tu cuenta cambió. Actualizá y volvé a intentar.',txTooLate:'La firma tardó demasiado. Volvé a intentar.',txInsufficientFee:'La comisión es insuficiente.',txInsufficientBalance:'Tu cuenta necesita XLM de prueba.'}[code] ?? 'Revisá la wallet y compartí este código.';
+    const error = new Error(`Stellar rechazó la transacción (${code}). ${explanation}`);
+    error.definitive=true; throw error;
+  }
   progress('Esperando confirmación de Stellar…', hash, deadline);
   for (let i = 0; i < 45; i++) {
     const confirmed = await server.getTransaction(hash);
