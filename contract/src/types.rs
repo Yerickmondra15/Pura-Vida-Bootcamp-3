@@ -29,9 +29,9 @@ pub struct Memory {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Profile {
-    pub pet: Option<Pet>,
+    pub pet: Vec<Pet>,
     pub memories: Vec<Memory>,
-    pub challenge: Option<Challenge>,
+    pub challenge: Vec<Challenge>,
     pub now: u64,
 }
 
