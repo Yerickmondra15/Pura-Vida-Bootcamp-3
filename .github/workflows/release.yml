@@ -32,7 +32,11 @@ jobs:
       - name: Test and build contract
         working-directory: contract
         run: |
-          cargo test
+          cargo generate-lockfile
+          if grep -A 1 '^name = "ed25519-dalek"' Cargo.lock | grep -q '^version = "3.0.0"'; then
+            cargo update -p ed25519-dalek@3.0.0 --precise 2.2.0
+          fi
+          cargo test --locked
           stellar contract build
       - name: Install web dependencies and test
         working-directory: frontend
